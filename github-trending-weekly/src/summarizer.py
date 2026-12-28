@@ -79,7 +79,7 @@ def _call_gemini_batch(
     api_base: str,
     session: requests.Session,
     timeout: int = 45,
-    retries: int = 2,
+    retries: int = 4,
 ) -> dict[str, str]:
     if not api_key:
         return {}
