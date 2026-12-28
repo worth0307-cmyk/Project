@@ -1,0 +1,70 @@
+name: GitHub Trending Weekly Digest
+
+on:
+  schedule:
+    # 北京时间 (UTC+8) 每周一 09:20 = UTC 每周一 01:20
+    - cron: '20 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '仅生成预览，不发送邮件 (Dry Run)'
+        type: boolean
+        required: false
+        default: false
+      email_to:
+        description: '临时覆盖收件人（留空则使用默认收件人列表）'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  send-digest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: github-trending-weekly
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'github-trending-weekly/requirements.txt'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run GitHub Trending Digest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '465' }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM_NAME: ${{ vars.EMAIL_FROM_NAME || 'GitHub Trending 周报' }}
+          EMAIL_TO: ${{ inputs.email_to || vars.EMAIL_TO || 'renj10200@gmail.com,Jie.Ren@adidas.com' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ARGS="--output-html digest-preview.html"
+          if [ "${DRY_RUN}" = "true" ]; then
+            ARGS="${ARGS} --dry-run"
+          fi
+          python -m src.main ${ARGS}
+
+      - name: Upload HTML email preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-trending-digest-preview
+          path: github-trending-weekly/digest-preview.html
+          if-no-files-found: ignore
+          retention-days: 14
