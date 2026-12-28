@@ -37,6 +37,27 @@ def build_email_message(
     return msg
 
 
+def _smtp_authenticate(
+    server: smtplib.SMTP,
+    user: str,
+    password: str,
+    *,
+    initial_response_ok: bool = True,
+) -> None:
+    """Authenticate without letting smtplib.login() mask 535/534 errors behind a second AUTH disconnect."""
+    advertised = server.esmtp_features.get("auth", "").upper().split()
+    server.user = user
+    server.password = password
+
+    if "PLAIN" in advertised:
+        server.auth("PLAIN", server.auth_plain, initial_response_ok=initial_response_ok)
+        return
+    if "LOGIN" in advertised:
+        server.auth("LOGIN", server.auth_login, initial_response_ok=initial_response_ok)
+        return
+    server.login(user, password, initial_response_ok=initial_response_ok)
+
+
 def _deliver_via_smtp(
     *,
     host: str,
@@ -58,7 +79,7 @@ def _deliver_via_smtp(
                 port,
                 server.esmtp_features.get("auth", "(none)"),
             )
-            server.login(user, password, initial_response_ok=initial_response_ok)
+            _smtp_authenticate(server, user, password, initial_response_ok=initial_response_ok)
             server.send_message(msg, from_addr=user, to_addrs=recipients)
     else:
         with smtplib.SMTP(host, port, timeout=timeout) as server:
@@ -71,7 +92,7 @@ def _deliver_via_smtp(
                 port,
                 server.esmtp_features.get("auth", "(none)"),
             )
-            server.login(user, password, initial_response_ok=initial_response_ok)
+            _smtp_authenticate(server, user, password, initial_response_ok=initial_response_ok)
             server.send_message(msg, from_addr=user, to_addrs=recipients)
 
 
