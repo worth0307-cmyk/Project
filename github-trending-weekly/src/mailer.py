@@ -46,19 +46,32 @@ def _deliver_via_smtp(
     msg: EmailMessage,
     recipients: list[str],
     timeout: int,
+    initial_response_ok: bool = True,
 ) -> None:
     context = ssl.create_default_context()
     if port == 465:
         with smtplib.SMTP_SSL(host, port, timeout=timeout, context=context) as server:
             server.ehlo()
-            server.login(user, password)
+            logger.info(
+                "SMTP connected (%s:%d), advertised AUTH: %s",
+                host,
+                port,
+                server.esmtp_features.get("auth", "(none)"),
+            )
+            server.login(user, password, initial_response_ok=initial_response_ok)
             server.send_message(msg, from_addr=user, to_addrs=recipients)
     else:
         with smtplib.SMTP(host, port, timeout=timeout) as server:
             server.ehlo()
             server.starttls(context=context)
             server.ehlo()
-            server.login(user, password)
+            logger.info(
+                "SMTP STARTTLS connected (%s:%d), advertised AUTH: %s",
+                host,
+                port,
+                server.esmtp_features.get("auth", "(none)"),
+            )
+            server.login(user, password, initial_response_ok=initial_response_ok)
             server.send_message(msg, from_addr=user, to_addrs=recipients)
 
 
@@ -76,6 +89,22 @@ def send_email(
             "Missing SMTP credentials: set SMTP_USER and SMTP_PASSWORD environment variables."
         )
 
+    user_domain = config.smtp_user.split("@")[-1] if "@" in config.smtp_user else "(invalid)"
+    is_gmail_app_pw_shape = (
+        len(config.smtp_password) == 16
+        and config.smtp_password.isascii()
+        and config.smtp_password.isalpha()
+        and config.smtp_password.islower()
+    )
+    logger.info(
+        "SMTP auth check: host=%s, port=%d, sender_domain=%s, password_len=%d, gmail_app_password_format=%s",
+        config.smtp_host,
+        config.smtp_port,
+        user_domain,
+        len(config.smtp_password),
+        is_gmail_app_pw_shape,
+    )
+
     msg = build_email_message(
         config=config,
         subject=subject,
@@ -83,38 +112,51 @@ def send_email(
         html_body=html_body,
     )
 
+    attempts: list[tuple[int, bool]] = [(config.smtp_port, True)]
+    if config.smtp_port == 465:
+        attempts.append((587, False))
+    else:
+        attempts.append((config.smtp_port, False))
+
+    last_disconnect: Exception | None = None
     try:
-        try:
-            _deliver_via_smtp(
-                host=config.smtp_host,
-                port=config.smtp_port,
-                user=config.smtp_user,
-                password=config.smtp_password,
-                msg=msg,
-                recipients=config.email_to,
-                timeout=timeout,
-            )
-        except smtplib.SMTPServerDisconnected:
-            if config.smtp_port == 465:
-                logger.warning(
-                    "SMTP SSL (465) disconnected unexpectedly; retrying via STARTTLS (587)..."
-                )
+        for idx, (port, initial_ok) in enumerate(attempts):
+            try:
                 _deliver_via_smtp(
                     host=config.smtp_host,
-                    port=587,
+                    port=port,
                     user=config.smtp_user,
                     password=config.smtp_password,
                     msg=msg,
                     recipients=config.email_to,
                     timeout=timeout,
+                    initial_response_ok=initial_ok,
                 )
-            else:
-                raise
+                last_disconnect = None
+                break
+            except smtplib.SMTPServerDisconnected as exc:
+                last_disconnect = exc
+                if idx + 1 < len(attempts):
+                    next_port, next_init = attempts[idx + 1]
+                    logger.warning(
+                        "SMTP (%d, initial_response_ok=%s) disconnected; retrying via port %d (initial_response_ok=%s)...",
+                        port,
+                        initial_ok,
+                        next_port,
+                        next_init,
+                    )
     except smtplib.SMTPAuthenticationError as exc:
         raise RuntimeError(
             "SMTP authentication failed. Please verify that SMTP_USER is a single valid Gmail "
             "address and SMTP_PASSWORD is its 16-character Google App Password (not your regular "
             f"account password). Server response: {exc.smtp_code} {exc.smtp_error!r}"
         ) from exc
+
+    if last_disconnect is not None:
+        raise RuntimeError(
+            "SMTP server closed the connection during authentication. "
+            "For Gmail, ensure 2-Step Verification is enabled and SMTP_PASSWORD is a valid "
+            "16-letter Google App Password matching the single Gmail account in SMTP_USER."
+        ) from last_disconnect
 
     logger.info("Email sent successfully to: %s", ", ".join(config.email_to))
