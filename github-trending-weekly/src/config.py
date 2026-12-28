@@ -1,8 +1,10 @@
 """Configuration loading from environment variables."""
 
 from dataclasses import dataclass
+import logging
 import os
 
+logger = logging.getLogger(__name__)
 
 DEFAULT_RECIPIENTS = "renj10200@gmail.com,Jie.Ren@adidas.com"
 
@@ -15,6 +17,40 @@ def _parse_bool(value: str | None, default: bool = True) -> bool:
 
 def _parse_recipients(raw: str) -> list[str]:
     return [addr.strip() for addr in raw.replace(";", ",").split(",") if addr.strip()]
+
+
+def _normalize_smtp_user(raw: str, smtp_host: str) -> str:
+    """Ensure SMTP_USER is a single clean email address without newlines or multiple entries."""
+    cleaned = raw.strip()
+    if not cleaned:
+        return ""
+    candidates = [
+        part.strip()
+        for part in cleaned.replace(";", ",").replace("\n", ",").split(",")
+        if part.strip()
+    ]
+    if len(candidates) <= 1:
+        return candidates[0] if candidates else ""
+
+    selected = candidates[0]
+    if "gmail.com" in smtp_host.lower():
+        for addr in candidates:
+            lower = addr.lower()
+            if lower.endswith("@gmail.com") or lower.endswith("@googlemail.com"):
+                selected = addr
+                break
+
+    logger.warning(
+        "SMTP_USER contains %d addresses; using a single sender address for SMTP login. "
+        "Please update the SMTP_USER secret to contain only one sender email address.",
+        len(candidates),
+    )
+    return selected
+
+
+def _normalize_smtp_password(raw: str) -> str:
+    """Remove accidental spaces/newlines (e.g., spaced Gmail 16-char App Passwords)."""
+    return "".join(raw.split())
 
 
 @dataclass(frozen=True)
@@ -40,6 +76,7 @@ class AppConfig:
         top_n = top_n_override if top_n_override is not None else int(raw_top_n)
 
         raw_port = os.getenv("SMTP_PORT", "465").strip() or "465"
+        smtp_host = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
         raw_recipients = (
             email_to_override
             if email_to_override and email_to_override.strip()
@@ -58,10 +95,10 @@ class AppConfig:
                 os.getenv("GEMINI_API_BASE")
                 or "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
             ).strip(),
-            smtp_host=(os.getenv("SMTP_HOST") or "smtp.gmail.com").strip(),
+            smtp_host=smtp_host,
             smtp_port=int(raw_port),
-            smtp_user=os.getenv("SMTP_USER", "").strip(),
-            smtp_password=os.getenv("SMTP_PASSWORD", "").strip(),
+            smtp_user=_normalize_smtp_user(os.getenv("SMTP_USER", ""), smtp_host),
+            smtp_password=_normalize_smtp_password(os.getenv("SMTP_PASSWORD", "")),
             email_from_name=(os.getenv("EMAIL_FROM_NAME") or "GitHub Trending 周报").strip(),
             email_to=_parse_recipients(raw_recipients),
         )

@@ -183,6 +183,16 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
         self.assertEqual(cfg.email_to, ["renj10200@gmail.com", "Jie.Ren@adidas.com"])
         self.assertEqual(DEFAULT_RECIPIENTS, "renj10200@gmail.com,Jie.Ren@adidas.com")
 
+    def test_config_sanitizes_smtp_credentials(self) -> None:
+        env = {
+            "SMTP_USER": "Jie.Ren@adidas.com, renj10200@gmail.com\n",
+            "SMTP_PASSWORD": "abcd efgh ijkl mnop\n",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            cfg = AppConfig.from_env()
+        self.assertEqual(cfg.smtp_user, "renj10200@gmail.com")
+        self.assertEqual(cfg.smtp_password, "abcdefghijklmnop")
+
     def test_render_html_and_text_and_mime(self) -> None:
         fixed_dt = datetime(2026, 12, 28, 9, 20, tzinfo=BEIJING_TZ)
         weekly = [
