@@ -2,8 +2,9 @@ name: GitHub Trending Weekly Digest
 
 on:
   schedule:
-    # 北京时间 (UTC+8) 每天 09:20 = UTC 每天 01:20
-    - cron: '20 1 * * *'
+    # 备用兜底：北京时间 (UTC+8) 每天 09:35 = UTC 每天 01:35
+    # 若当天已通过 09:20 主调度成功发送，则自动跳过避免重复发送
+    - cron: '35 1 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -19,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   send-digest:
@@ -28,10 +30,59 @@ jobs:
         working-directory: github-trending-weekly
 
     steps:
+      - name: Check same-day deduplication for backup schedule
+        id: dedup
+        if: github.event_name == 'schedule'
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          import json, os, urllib.request
+
+          cst = timezone(timedelta(hours=8))
+          today_cst = datetime.now(cst).strftime("%Y-%m-%d")
+          repo = os.environ["GITHUB_REPOSITORY"]
+          current_run_id = int(os.environ["GITHUB_RUN_ID"])
+          url = (
+              f"https://api.github.com/repos/{repo}/actions/workflows/"
+              "github-trending-weekly.yml/runs?status=success&per_page=10"
+          )
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                  "Accept": "application/vnd.github+json",
+              },
+          )
+          skip = False
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+              for run in data.get("workflow_runs", []):
+                  if run.get("id") == current_run_id:
+                      continue
+                  created = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
+                  if created.astimezone(cst).strftime("%Y-%m-%d") == today_cst:
+                      print(f"Digest already succeeded today ({today_cst} CST) in run {run['id']}; skipping backup schedule.")
+                      skip = True
+                      break
+          except Exception as exc:
+              print(f"Dedup check warning ({exc}); proceeding with backup send.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"skip={'true' if skip else 'false'}\n")
+          PY
+
       - name: Checkout repository
+        if: steps.dedup.outputs.skip != 'true'
         uses: actions/checkout@v7
 
       - name: Set up Python
+        if: steps.dedup.outputs.skip != 'true'
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -39,9 +90,11 @@ jobs:
           cache-dependency-path: 'github-trending-weekly/requirements.txt'
 
       - name: Install dependencies
+        if: steps.dedup.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - name: Run GitHub Trending Digest
+        if: steps.dedup.outputs.skip != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -61,7 +114,7 @@ jobs:
           python -m src.main ${ARGS}
 
       - name: Upload HTML email preview
-        if: always()
+        if: always() && steps.dedup.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: github-trending-digest-preview
