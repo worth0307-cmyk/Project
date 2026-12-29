@@ -180,17 +180,17 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
     def test_config_default_recipients(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
             cfg = AppConfig.from_env()
-        self.assertEqual(cfg.email_to, ["renj10200@gmail.com", "Jie.Ren@adidas.com"])
-        self.assertEqual(DEFAULT_RECIPIENTS, "renj10200@gmail.com,Jie.Ren@adidas.com")
+        self.assertEqual(cfg.email_to, ["worth0307@gmail.com", "renj10200@gmail.com"])
+        self.assertEqual(DEFAULT_RECIPIENTS, "worth0307@gmail.com,renj10200@gmail.com")
 
     def test_config_sanitizes_smtp_credentials(self) -> None:
         env = {
-            "SMTP_USER": "Jie.Ren@adidas.com, renj10200@gmail.com\n",
+            "SMTP_USER": "other@example.com, worth0307@gmail.com\n",
             "SMTP_PASSWORD": "abcd efgh ijkl mnop\n",
         }
         with patch.dict(os.environ, env, clear=True):
             cfg = AppConfig.from_env()
-        self.assertEqual(cfg.smtp_user, "renj10200@gmail.com")
+        self.assertEqual(cfg.smtp_user, "worth0307@gmail.com")
         self.assertEqual(cfg.smtp_password, "abcdefghijklmnop")
 
     def test_render_html_and_text_and_mime(self) -> None:
@@ -245,13 +245,13 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
             gemini_api_base="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
             smtp_host="smtp.gmail.com",
             smtp_port=465,
-            smtp_user="sender@gmail.com",
+            smtp_user="worth0307@gmail.com",
             smtp_password="secret",
             email_from_name="GitHub Trending 周报",
-            email_to=["renj10200@gmail.com", "Jie.Ren@adidas.com"],
+            email_to=["worth0307@gmail.com", "renj10200@gmail.com"],
         )
         msg = build_email_message(config=cfg, subject=subject, text_body=text, html_body=html)
-        self.assertEqual(msg["To"], "renj10200@gmail.com, Jie.Ren@adidas.com")
+        self.assertEqual(msg["To"], "worth0307@gmail.com, renj10200@gmail.com")
         self.assertTrue(msg.is_multipart())
 
 
