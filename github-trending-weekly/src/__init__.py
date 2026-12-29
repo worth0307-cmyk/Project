@@ -1,1 +1,1 @@
-"""GitHub Trending Weekly & Monthly Top 10 digest package."""
+"""GitHub Trending Weekly & Monthly Top 20 digest package."""

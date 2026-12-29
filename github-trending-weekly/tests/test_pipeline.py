@@ -180,6 +180,7 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
     def test_config_default_recipients(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
             cfg = AppConfig.from_env()
+        self.assertEqual(cfg.top_n, 20)
         self.assertEqual(cfg.email_to, ["worth0307@gmail.com", "Jie.Ren@adidas.com"])
         self.assertEqual(DEFAULT_RECIPIENTS, "worth0307@gmail.com,Jie.Ren@adidas.com")
 
@@ -224,8 +225,10 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
 
         subject = build_email_subject(fixed_dt)
         self.assertIn("2026-12-28", subject)
+        self.assertIn("Top 20", subject)
 
         html = render_html_email(weekly, monthly, report_date=fixed_dt)
+        self.assertIn("Top 20", html)
         self.assertIn("acme/awesome-agent", html)
         self.assertIn("https://github.com/acme/awesome-agent", html)
         self.assertIn("本周 +2,500 ★", html)
@@ -233,11 +236,12 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
         self.assertIn("周/月双榜", html)
 
         text = render_text_email(weekly, monthly, report_date=fixed_dt)
+        self.assertIn("Top 20", text)
         self.assertIn("1. acme/awesome-agent", text)
         self.assertIn("链接：https://github.com/acme/awesome-agent", text)
 
         cfg = AppConfig(
-            top_n=10,
+            top_n=20,
             fetch_readme=True,
             github_token="",
             gemini_api_key="",

@@ -1,4 +1,4 @@
-"""CLI entry point for the GitHub Trending Weekly & Monthly Top 10 digest."""
+"""CLI entry point for the GitHub Trending Weekly & Monthly Top 20 digest."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from .summarizer import summarize_repositories
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Scrape GitHub Weekly & Monthly Trending Top 10 and send Chinese email digest."
+        description="Scrape GitHub Weekly & Monthly Trending Top 20 and send Chinese email digest."
     )
     parser.add_argument(
         "--dry-run",
@@ -42,7 +42,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--top-n",
         type=int,
         default=None,
-        help="Override number of repositories per leaderboard (default: 10).",
+        help="Override number of repositories per leaderboard (default: 20).",
     )
     parser.add_argument(
         "--email-to",
@@ -80,9 +80,13 @@ def run_pipeline(args: argparse.Namespace) -> int:
     )
 
     now_cst = datetime.now(BEIJING_TZ)
-    subject = build_email_subject(now_cst)
-    html_body = render_html_email(weekly_repos, monthly_repos, report_date=now_cst)
-    text_body = render_text_email(weekly_repos, monthly_repos, report_date=now_cst)
+    subject = build_email_subject(now_cst, top_n=config.top_n)
+    html_body = render_html_email(
+        weekly_repos, monthly_repos, report_date=now_cst, top_n=config.top_n
+    )
+    text_body = render_text_email(
+        weekly_repos, monthly_repos, report_date=now_cst, top_n=config.top_n
+    )
 
     if args.output_html:
         out_path = Path(args.output_html)

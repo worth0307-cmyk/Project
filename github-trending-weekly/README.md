@@ -1,10 +1,10 @@
-# GitHub 每周 & 每月热门项目 Top 10 自动周报
+# GitHub 每周 & 每月热门项目 Top 20 自动周报
 
-自动抓取 GitHub Trending 官方 **每周（Weekly）Top 10** 与 **每月（Monthly）Top 10** 排行榜，结合仓库描述与 README 内容通过 **Gemini API** 生成简短、直白的中文功能与作用说明（附完整项目链接），并于 **每天北京时间 09:20** 自动通过 Gmail SMTP 推送至指定邮箱。
+自动抓取 GitHub Trending 官方 **每周（Weekly）Top 20** 与 **每月（Monthly）Top 20** 排行榜，结合仓库描述与 README 内容通过 **Gemini API** 生成简短、直白的中文功能与作用说明（附完整项目链接），并于 **每天北京时间 09:20** 自动通过 Gmail SMTP 推送至指定邮箱。
 
 ## 核心功能
 
-- **双榜抓取**：实时解析 GitHub Trending 官方 `weekly` 和 `monthly` 全语言总榜前 10 名（共 20 条），自动提取编程语言、总 Star 数、本周/本月新增 Star 数及双榜重合标识。
+- **双榜抓取**：实时解析 GitHub Trending 官方 `weekly` 和 `monthly` 全语言总榜前 20 名（若官方页面某周期上榜项目不足 20 个，则自动展示全部上榜项目），自动提取编程语言、总 Star 数、本周/本月新增 Star 数及双榜重合标识。
 - **中文功能与作用总结**：自动抓取每个不重复仓库的 README 摘要，批量调用 Gemini API（默认 `gemini-3.5-flash-lite`）生成 1~2 句精炼中文功能与作用说明；若未配置 API Key 或接口异常，自动降级为免费中文翻译或原生简介，保证任务稳定送达。
 - **多端兼容邮件排版**：同时生成适配 Gmail 与 Outlook/企业邮箱的响应式 HTML 邮件和纯文本备选版本，每个项目均带可点击标题及明文链接 URL。
 - **零维护定时推送**：通过 GitHub Actions 定时触发（`cron: '20 1 * * *'`，对应北京时间每天 09:20），同时发送至 `worth0307@gmail.com` 和 `Jie.Ren@adidas.com`，支持随时在 Actions 页面手动触发测试（含 `dry_run` 预览模式）。

@@ -72,7 +72,7 @@ class AppConfig:
 
     @classmethod
     def from_env(cls, *, top_n_override: int | None = None, email_to_override: str | None = None) -> "AppConfig":
-        raw_top_n = os.getenv("TOP_N", "10").strip() or "10"
+        raw_top_n = os.getenv("TOP_N", "20").strip() or "20"
         top_n = top_n_override if top_n_override is not None else int(raw_top_n)
 
         raw_port = os.getenv("SMTP_PORT", "465").strip() or "465"

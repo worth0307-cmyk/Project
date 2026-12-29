@@ -186,6 +186,8 @@ def summarize_repositories(
     if gemini_api_key:
         unique_items = list(unique_repos.values())
         for idx in range(0, len(unique_items), batch_size):
+            if idx > 0:
+                time.sleep(1)
             batch = unique_items[idx : idx + batch_size]
             batch_result = _call_gemini_batch(
                 batch,

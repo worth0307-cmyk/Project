@@ -1,4 +1,4 @@
-"""Render HTML and plain-text email digests for GitHub Trending Weekly & Monthly Top 10."""
+"""Render HTML and plain-text email digests for GitHub Trending Weekly & Monthly Top 20."""
 
 from __future__ import annotations
 
@@ -140,16 +140,17 @@ def _render_section_html(title: str, subtitle: str, accent_color: str, repos: li
     """
 
 
-def build_email_subject(report_date: datetime | None = None) -> str:
+def build_email_subject(report_date: datetime | None = None, top_n: int = 20) -> str:
     """Create the email subject with Beijing date."""
     now_cst = (report_date or datetime.now(BEIJING_TZ)).astimezone(BEIJING_TZ)
-    return f"GitHub 热门项目排行榜（每周 & 每月 Top 10）| {now_cst.strftime('%Y-%m-%d')}"
+    return f"GitHub 热门项目排行榜（每周 & 每月 Top {top_n}）| {now_cst.strftime('%Y-%m-%d')}"
 
 
 def render_html_email(
     weekly: list[TrendingRepo],
     monthly: list[TrendingRepo],
     report_date: datetime | None = None,
+    top_n: int = 20,
 ) -> str:
     """Render an Outlook & Gmail compatible HTML email digest."""
     now_cst = (report_date or datetime.now(BEIJING_TZ)).astimezone(BEIJING_TZ)
@@ -190,7 +191,7 @@ def render_html_email(
                 GITHUB TRENDING DIGEST
               </div>
               <div style="font-size:22px;font-weight:700;padding-top:6px;line-height:1.35;">
-                GitHub 每周 &amp; 每月热门项目 Top 10
+                GitHub 每周 &amp; 每月热门项目 Top {top_n}
               </div>
               <div style="font-size:13px;color:#cbd5e1;padding-top:8px;">
                 推送时间：{escape(date_label)} &nbsp;|&nbsp; 本周 {len(weekly)} 项 · 本月 {len(monthly)} 项
@@ -198,10 +199,10 @@ def render_html_email(
             </td>
           </tr>
 
-          <!-- Weekly Top 10 -->
+          <!-- Weekly Trending -->
           {weekly_section}
 
-          <!-- Monthly Top 10 -->
+          <!-- Monthly Trending -->
           {monthly_section}
 
           <!-- Footer -->
@@ -228,11 +229,12 @@ def render_text_email(
     weekly: list[TrendingRepo],
     monthly: list[TrendingRepo],
     report_date: datetime | None = None,
+    top_n: int = 20,
 ) -> str:
     """Render a clean plain-text email fallback."""
     now_cst = (report_date or datetime.now(BEIJING_TZ)).astimezone(BEIJING_TZ)
     lines = [
-        f"GitHub 每周 & 每月热门项目 Top 10（{now_cst.strftime('%Y-%m-%d %H:%M 北京时间')}）",
+        f"GitHub 每周 & 每月热门项目 Top {top_n}（{now_cst.strftime('%Y-%m-%d %H:%M 北京时间')}）",
         "=" * 64,
         "",
     ]

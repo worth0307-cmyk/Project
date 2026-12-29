@@ -56,7 +56,7 @@ def clean_readme_excerpt(raw_markdown: str, max_chars: int = 1000) -> str:
     return joined
 
 
-def parse_trending_html(html: str, period: str, limit: int = 10) -> list[TrendingRepo]:
+def parse_trending_html(html: str, period: str, limit: int = 20) -> list[TrendingRepo]:
     """Parse GitHub Trending HTML into a list of TrendingRepo objects."""
     soup = BeautifulSoup(html, "html.parser")
     articles = soup.select("article.Box-row")
@@ -120,7 +120,7 @@ def parse_trending_html(html: str, period: str, limit: int = 10) -> list[Trendin
 
 def fetch_trending_repos(
     period: str,
-    limit: int = 10,
+    limit: int = 20,
     session: requests.Session | None = None,
     timeout: int = 20,
     retries: int = 3,
@@ -208,7 +208,7 @@ def enrich_with_readme_excerpts(
 
 
 def mark_dual_listed(weekly: list[TrendingRepo], monthly: list[TrendingRepo]) -> None:
-    """Mark repositories that appear in both Weekly and Monthly Top 10."""
+    """Mark repositories that appear in both Weekly and Monthly leaderboards."""
     weekly_names = {repo.full_name for repo in weekly}
     monthly_names = {repo.full_name for repo in monthly}
     overlap = weekly_names & monthly_names
