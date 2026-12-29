@@ -104,7 +104,7 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_FROM_NAME: ${{ vars.EMAIL_FROM_NAME || 'GitHub Trending 周报' }}
-          EMAIL_TO: ${{ inputs.email_to || vars.EMAIL_TO || 'worth0307@gmail.com,renj10200@gmail.com' }}
+          EMAIL_TO: ${{ inputs.email_to || vars.EMAIL_TO || 'worth0307@gmail.com,Jie.Ren@adidas.com' }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           ARGS="--output-html digest-preview.html"

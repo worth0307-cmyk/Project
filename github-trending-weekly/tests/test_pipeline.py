@@ -180,8 +180,8 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
     def test_config_default_recipients(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
             cfg = AppConfig.from_env()
-        self.assertEqual(cfg.email_to, ["worth0307@gmail.com", "renj10200@gmail.com"])
-        self.assertEqual(DEFAULT_RECIPIENTS, "worth0307@gmail.com,renj10200@gmail.com")
+        self.assertEqual(cfg.email_to, ["worth0307@gmail.com", "Jie.Ren@adidas.com"])
+        self.assertEqual(DEFAULT_RECIPIENTS, "worth0307@gmail.com,Jie.Ren@adidas.com")
 
     def test_config_sanitizes_smtp_credentials(self) -> None:
         env = {
@@ -248,10 +248,10 @@ class TestEmailRenderingAndConfig(unittest.TestCase):
             smtp_user="worth0307@gmail.com",
             smtp_password="secret",
             email_from_name="GitHub Trending 周报",
-            email_to=["worth0307@gmail.com", "renj10200@gmail.com"],
+            email_to=["worth0307@gmail.com", "Jie.Ren@adidas.com"],
         )
         msg = build_email_message(config=cfg, subject=subject, text_body=text, html_body=html)
-        self.assertEqual(msg["To"], "worth0307@gmail.com, renj10200@gmail.com")
+        self.assertEqual(msg["To"], "worth0307@gmail.com, Jie.Ren@adidas.com")
         self.assertTrue(msg.is_multipart())
 
 

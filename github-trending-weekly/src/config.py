@@ -6,7 +6,7 @@ import os
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_RECIPIENTS = "worth0307@gmail.com,renj10200@gmail.com"
+DEFAULT_RECIPIENTS = "worth0307@gmail.com,Jie.Ren@adidas.com"
 
 
 def _parse_bool(value: str | None, default: bool = True) -> bool:
