@@ -212,7 +212,7 @@ def render_html_email(
               &nbsp;·&nbsp;
               <a href="https://github.com/trending?since=monthly" style="color:#64748b;">GitHub Monthly Trending</a>
               <br />
-              本邮件由 GitHub Actions 自动定时生成并推送（每周一北京时间 09:20）。
+              本邮件由 GitHub Actions 自动定时生成并推送（每天北京时间 09:20）。
             </td>
           </tr>
         </table>

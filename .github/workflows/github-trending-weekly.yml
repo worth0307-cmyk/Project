@@ -2,8 +2,8 @@ name: GitHub Trending Weekly Digest
 
 on:
   schedule:
-    # 北京时间 (UTC+8) 每周一 09:20 = UTC 每周一 01:20
-    - cron: '20 1 * * 1'
+    # 北京时间 (UTC+8) 每天 09:20 = UTC 每天 01:20
+    - cron: '20 1 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
